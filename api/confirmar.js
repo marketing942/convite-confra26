@@ -50,9 +50,9 @@ async function lerCorpo(req) {
 }
 
 export function validar(b) {
-  const nome = String(b?.nome ?? "").replace(/\s+/g, " ").trim();
+  const nome = String(b?.nome ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
   if (nome.length < 2 || nome.length > 120) return { erro: "Digite seu nome (de 2 a 120 caracteres)." };
-  const comparecera = String(b?.comparecera ?? "").trim();
+  const comparecera = String(b?.comparecera ?? "").normalize("NFC").trim();
   if (!OPCOES.includes(comparecera)) return { erro: "Escolha Sim ou Não." };
   return { nome, comparecera };
 }
@@ -100,6 +100,7 @@ export default async function handler(req, res) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(corpoDaPagina(dados)),
+      signal: AbortSignal.timeout(8000), // não deixa a função pendurada se o Notion travar
     });
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
