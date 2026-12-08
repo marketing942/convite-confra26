@@ -3,6 +3,7 @@
 Página de convite para professores e colaboradores do **CPPEM Colégio e Cursos**.
 
 - **Quando:** sábado, 19/12/2026, às 18h30
+- **Onde:** no prédio do CPPEM
 - **Programação:** chegada e boas-vindas → apresentação da nova cultura → jantar
 - **Confirmação de presença:** só o nome + botão "Confirmar presença", gravado no Notion como `Comparecerá = Sim`
 - **Adicionar à agenda:** depois de confirmar, botões "Google Agenda" e "iPhone / Outlook (.ics)"
@@ -69,6 +70,6 @@ O token **nunca** vai para o navegador: só existe na Vercel e é lido em `api/c
   em UTC, `LOCATION:` se houver, linhas de até 75 bytes). Hoje: 19/12/2026, 18h30 às 23h de
   Recife (UTC-3) = `20261219T213000Z` a `20261220T020000Z`. O término (23h) não aparece na página.
   Ao mudar, suba o `SEQUENCE` e o `DTSTAMP` do .ics.
-- **Local do evento:** ainda não aparece na página. Quando definido, acrescente um chip no
-  hero em `index.html`, ao lado de data e horário, e coloque o local nos dois links acima.
+- **Local do evento:** "Prédio do CPPEM". Está no chip do hero e na tela de sucesso
+  (`index.html`) e nos dois links de agenda acima (`location=` e `LOCATION:`).
 - **Contagem regressiva:** `CONFIG.EVENTO_INICIO` em `script.js`.

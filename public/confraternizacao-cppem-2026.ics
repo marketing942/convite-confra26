@@ -5,11 +5,12 @@ CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
 UID:confraternizacao-2026@convite-confra26.vercel.app
-DTSTAMP:20261207T120000Z
-SEQUENCE:0
+DTSTAMP:20261208T000000Z
+SEQUENCE:1
 DTSTART:20261219T213000Z
 DTEND:20261220T020000Z
 SUMMARY:Confraternização CPPEM 2026
+LOCATION:Prédio do CPPEM
 DESCRIPTION:Chegada às 18h30. Uma noite para celebrar 2026 e conhecer a no
  ssa nova cultura\, com jantar no final.\nConvite: https://convite-confra26
  .vercel.app
