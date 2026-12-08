@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//CPPEM//Convite Confraternizacao 2026//PT-BR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:confraternizacao-2026@convite-confra26.vercel.app
+DTSTAMP:20261207T120000Z
+SEQUENCE:0
+DTSTART:20261219T213000Z
+DTEND:20261220T020000Z
+SUMMARY:Confraternização CPPEM 2026
+DESCRIPTION:Chegada às 18h30. Uma noite para celebrar 2026 e conhecer a no
+ ssa nova cultura\, com jantar no final.\nConvite: https://convite-confra26
+ .vercel.app
+URL:https://convite-confra26.vercel.app
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

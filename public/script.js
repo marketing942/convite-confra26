@@ -11,15 +11,12 @@
  */
 const CONFIG = {
   ENDPOINT_CONFIRMACAO: "/api/confirmar",
-  EVENTO_INICIO: "2026-12-19T18:30:00-03:00",
-  EVENTO_FIM: "2026-12-19T23:00:00-03:00", // usado só no arquivo de agenda (.ics)
-  EVENTO_TITULO: "Confraternização CPPEM 2026",
-  EVENTO_LOCAL: "", // preencha quando o local estiver definido
+  EVENTO_INICIO: "2026-12-19T18:30:00-03:00", // contagem regressiva (America/Recife, UTC-3)
 };
 
 /**
- * Envia a resposta. Corpo (POST, application/json):
- *   { "nome": "Maria da Silva", "comparecera": "Sim" | "Não", "site": "" }
+ * Envia a confirmação. Corpo (POST, application/json):
+ *   { "nome": "Maria da Silva", "comparecera": "Sim", "site": "" }
  * Em caso de erro, o servidor responde { erro: "mensagem" }, que é mostrada à pessoa.
  */
 async function enviarConfirmacao(dados) {
@@ -124,29 +121,6 @@ async function enviarConfirmacao(dados) {
 })();
 
 /* ------------------------------------------------------------------------ */
-/* Arquivo de agenda (.ics)                                                  */
-/* ------------------------------------------------------------------------ */
-function gerarICS() {
-  const utc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const linhas = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//CPPEM//Convite Confraternizacao 2026//PT-BR",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    "UID:confraternizacao-2026@cppem",
-    "DTSTAMP:" + utc(new Date().toISOString()),
-    "DTSTART:" + utc(CONFIG.EVENTO_INICIO),
-    "DTEND:" + utc(CONFIG.EVENTO_FIM),
-    "SUMMARY:" + CONFIG.EVENTO_TITULO,
-    "DESCRIPTION:Uma noite sobre a nossa nova cultura\\, com jantar no final.",
-  ];
-  if (CONFIG.EVENTO_LOCAL) linhas.push("LOCATION:" + CONFIG.EVENTO_LOCAL.replace(/,/g, "\\,"));
-  linhas.push("END:VEVENT", "END:VCALENDAR");
-  return "data:text/calendar;charset=utf-8," + encodeURIComponent(linhas.join("\r\n"));
-}
-
-/* ------------------------------------------------------------------------ */
 /* Formulário de confirmação                                                 */
 /* ------------------------------------------------------------------------ */
 (function formulario() {
@@ -154,30 +128,19 @@ function gerarICS() {
   if (!form) return;
 
   const nome = form.querySelector("#nome");
-  const grupo = form.querySelector("#grupo-comparecera");
-  const opcoes = form.querySelectorAll('input[name="comparecera"]');
   const isca = form.querySelector("#site");
   const erroNome = form.querySelector("#erro-nome");
-  const erroEscolha = form.querySelector("#erro-comparecera");
   const erroEnvio = form.querySelector("#erro-envio");
   const botao = form.querySelector("#btn-enviar");
   const textoBotao = botao.querySelector(".btn__texto");
   const cabeca = document.querySelector(".confirmar__cabeca");
   const sucesso = document.getElementById("sucesso");
-  const sucessoTitulo = document.getElementById("sucesso-titulo");
-  const sucessoTexto = document.getElementById("sucesso-texto");
-  const btnAgenda = document.getElementById("btn-agenda");
+  const sucessoNome = document.getElementById("sucesso-nome");
   const btnOutra = document.getElementById("btn-outra");
   const CHAVE = "confra26:resposta";
 
-  btnAgenda.href = gerarICS();
-
   const limparNome = (v) => v.replace(/\s+/g, " ").trim();
   const primeiroNome = (v) => limparNome(v).split(" ")[0];
-  const escolhida = () => {
-    const marcada = form.querySelector('input[name="comparecera"]:checked');
-    return marcada ? marcada.value : "";
-  };
 
   function validar() {
     let ok = true;
@@ -194,53 +157,28 @@ function gerarICS() {
       erroNome.textContent = "";
       nome.removeAttribute("aria-invalid");
     }
-    if (!escolhida()) {
-      erroEscolha.textContent = "Escolha Sim ou Não.";
-      grupo.classList.add("invalido");
-      grupo.setAttribute("aria-invalid", "true");
-      ok = false;
-    } else {
-      erroEscolha.textContent = "";
-      grupo.classList.remove("invalido");
-      grupo.removeAttribute("aria-invalid");
-    }
     return ok;
   }
 
   function mostrarSucesso(r) {
-    const vai = r.comparecera === "Sim";
-    sucessoTitulo.textContent = "";
-    sucessoTitulo.append(vai ? "Presença registrada, " : "Resposta registrada, ");
-    const span = document.createElement("span");
-    span.className = "ouro";
-    span.textContent = primeiroNome(r.nome);
-    sucessoTitulo.append(span, vai ? "!" : ".");
-    if (vai) {
-      sucessoTexto.innerHTML = "Te esperamos no sábado, <b>19 de dezembro, às 18h30</b>.";
-    } else {
-      sucessoTexto.textContent = "Obrigado por avisar. Vamos sentir sua falta! Se mudar de ideia, é só enviar outra resposta.";
-    }
-    btnAgenda.hidden = !vai;
+    sucessoNome.textContent = primeiroNome(r.nome);
     cabeca.hidden = true;
     form.hidden = true;
     sucesso.hidden = false;
     sucesso.focus({ preventScroll: true });
   }
 
-  // Lembra (só neste aparelho) a resposta já enviada.
+  // Lembra (só neste aparelho) a confirmação já enviada. Respostas "Não" gravadas
+  // pela versão antiga do formulário são descartadas: a pessoa vê o formulário de novo.
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE) || "null");
-    if (salvo && salvo.nome && salvo.comparecera) mostrarSucesso(salvo);
+    if (salvo && salvo.nome && salvo.comparecera === "Sim") mostrarSucesso(salvo);
+    else if (salvo) localStorage.removeItem(CHAVE);
   } catch (_) {}
 
   nome.addEventListener("input", () => {
     if (nome.hasAttribute("aria-invalid")) validar();
   });
-  opcoes.forEach((o) =>
-    o.addEventListener("change", () => {
-      if (grupo.classList.contains("invalido")) validar();
-    })
-  );
 
   let enviando = false;
   form.addEventListener("submit", async (e) => {
@@ -248,11 +186,11 @@ function gerarICS() {
     if (enviando) return;
     erroEnvio.hidden = true;
     if (!validar()) {
-      (nome.hasAttribute("aria-invalid") ? nome : opcoes[0]).focus();
+      nome.focus();
       return;
     }
 
-    const dados = { nome: limparNome(nome.value), comparecera: escolhida(), site: isca.value };
+    const dados = { nome: limparNome(nome.value), comparecera: "Sim", site: isca.value };
 
     enviando = true;
     botao.disabled = true;
@@ -276,7 +214,7 @@ function gerarICS() {
       botao.disabled = false;
       botao.classList.remove("carregando");
       botao.removeAttribute("aria-busy");
-      textoBotao.textContent = "Enviar resposta";
+      textoBotao.textContent = "Confirmar presença";
     }
   });
 

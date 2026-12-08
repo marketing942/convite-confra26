@@ -1,6 +1,8 @@
 /* POST /api/confirmar — grava a resposta do convite no Notion.
  *
- * Corpo (JSON): { nome, comparecera: "Sim" | "Não", site }
+ * Corpo (JSON): { nome, comparecera?: "Sim", site }
+ *   O formulário só confirma presença: `comparecera` é opcional e, se vier, só
+ *   aceita "Sim". A página grava sempre Comparecerá = Sim.
  *   `site` é um campo-isca invisível: gente não preenche, robô preenche.
  *
  * Destino: HUB - EQUIPES → HUB - RH → banco "Confirmações Confra 2026"
@@ -18,7 +20,6 @@ const VERSAO = "2025-09-03";
 const DB_ID = process.env.NOTION_CONFRA_DB_ID || "430bbae8074c81fd9c6bd4bb814a1a98";
 const DS_ID = process.env.NOTION_CONFRA_DS_ID || "430bbae8-074c-81ca-a82d-000bb4a23203";
 
-const OPCOES = ["Sim", "Não"];
 const LIMITE_CORPO = 2 * 1024; // bytes; a resposta legítima tem poucas dezenas
 
 const recusa = (res, status, erro) => res.status(status).json({ erro });
@@ -52,8 +53,10 @@ async function lerCorpo(req) {
 export function validar(b) {
   const nome = String(b?.nome ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
   if (nome.length < 2 || nome.length > 120) return { erro: "Digite seu nome (de 2 a 120 caracteres)." };
-  const comparecera = String(b?.comparecera ?? "").normalize("NFC").trim();
-  if (!OPCOES.includes(comparecera)) return { erro: "Escolha Sim ou Não." };
+  // Só existe confirmação de presença. Campo ausente/vazio = "Sim"; qualquer outro valor
+  // (ex.: "Não" vindo de uma página antiga em cache) é recusado em vez de virar "Sim".
+  const comparecera = String(b?.comparecera ?? "").normalize("NFC").trim() || "Sim";
+  if (comparecera !== "Sim") return { erro: "Este formulário só confirma presença. Recarregue a página e tente de novo." };
   return { nome, comparecera };
 }
 

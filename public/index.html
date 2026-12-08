@@ -65,7 +65,6 @@
 
           <div class="hero__acoes" data-reveal style="--d:320ms">
             <a class="btn btn--ouro" href="#confirmar">Confirmar presença</a>
-            <a class="btn btn--fantasma" href="#programacao">Ver a programação</a>
           </div>
         </div>
 
@@ -185,12 +184,12 @@
           <div class="confirmar__cabeca">
             <p class="eyebrow">Confirmação de presença</p>
             <h2 id="conf-titulo">Vamos contar com <span class="ouro">você?</span></h2>
-            <p>Diga seu nome e se vai comparecer. Leva menos de 10 segundos.</p>
+            <p>Digite seu nome e confirme sua presença. Leva menos de 10 segundos.</p>
           </div>
 
           <!--
             FORMULÁRIO DE CONFIRMAÇÃO
-            Envia { nome, comparecera: "Sim" | "Não" } para /api/confirmar (função da Vercel),
+            Envia { nome, comparecera: "Sim" } para /api/confirmar (função da Vercel),
             que grava no Notion: HUB - RH → "Confirmações Confra 2026". Ver README.md.
           -->
           <form id="form-confirmacao" class="form" novalidate>
@@ -201,23 +200,6 @@
               <p class="campo__erro" id="erro-nome" aria-live="polite"></p>
             </div>
 
-            <fieldset class="escolha" id="grupo-comparecera" aria-describedby="erro-comparecera">
-              <legend>Vai comparecer à confraternização 2026?</legend>
-              <div class="escolha__opcoes">
-                <label class="opcao" for="comp-sim">
-                  <input id="comp-sim" name="comparecera" type="radio" value="Sim" required />
-                  <span class="opcao__marca" aria-hidden="true"></span>
-                  <span class="opcao__texto"><b>Sim</b>, estarei lá</span>
-                </label>
-                <label class="opcao" for="comp-nao">
-                  <input id="comp-nao" name="comparecera" type="radio" value="Não" />
-                  <span class="opcao__marca" aria-hidden="true"></span>
-                  <span class="opcao__texto"><b>Não</b>, não poderei ir</span>
-                </label>
-              </div>
-            </fieldset>
-            <p class="campo__erro" id="erro-comparecera" aria-live="polite"></p>
-
             <!-- Campo-isca: invisível para pessoas; robô que preenche é descartado no servidor. -->
             <div class="isca" aria-hidden="true">
               <label for="site">Não preencha este campo</label>
@@ -225,7 +207,7 @@
             </div>
 
             <button type="submit" class="btn btn--ouro btn--largo" id="btn-enviar">
-              <span class="btn__texto">Enviar resposta</span>
+              <span class="btn__texto">Confirmar presença</span>
               <span class="btn__giro" aria-hidden="true"></span>
             </button>
             <p class="form__erro" id="erro-envio" role="alert" hidden></p>
@@ -235,11 +217,21 @@
             <div class="sucesso__selo" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
             </div>
-            <h3 id="sucesso-titulo">Presença registrada, <span class="ouro" id="sucesso-nome"></span>!</h3>
-            <p id="sucesso-texto">Te esperamos no sábado, <b>19 de dezembro, às 18h30</b>.</p>
+            <h3 id="sucesso-titulo">Presença confirmada, <span class="ouro" id="sucesso-nome"></span>!</h3>
+            <p>Te esperamos no sábado, <b>19 de dezembro, às 18h30</b>.</p>
             <div class="sucesso__acoes">
-              <a class="btn btn--fantasma" id="btn-agenda" href="#" download="confraternizacao-cppem-2026.ics">Adicionar à agenda</a>
-              <button type="button" class="link" id="btn-outra">Enviar outra resposta</button>
+              <!--
+                ADICIONAR À AGENDA (sábado 19/12/2026, 18h30–23h, America/Recife = UTC-3)
+                Google: datas em UTC (21:30Z → 02:00Z). Apple/Outlook/Android: arquivo estático
+                public/confraternizacao-cppem-2026.ics. Mudou horário/local? Atualize os dois.
+              -->
+              <p class="sucesso__rotulo">Adicionar à agenda</p>
+              <div class="sucesso__agenda">
+                <a class="btn btn--fantasma" id="btn-agenda-google" target="_blank" rel="noopener"
+                   href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Confraterniza%C3%A7%C3%A3o%20CPPEM%202026&amp;dates=20261219T213000Z/20261220T020000Z&amp;ctz=America/Recife&amp;details=Chegada%20%C3%A0s%2018h30.%20Uma%20noite%20para%20celebrar%202026%20e%20conhecer%20a%20nossa%20nova%20cultura%2C%20com%20jantar%20no%20final.%0AConvite%3A%20https%3A%2F%2Fconvite-confra26.vercel.app">Google Agenda</a>
+                <a class="btn btn--fantasma" id="btn-agenda-ics" href="confraternizacao-cppem-2026.ics">iPhone / Outlook (.ics)</a>
+              </div>
+              <button type="button" class="link" id="btn-outra">Confirmar outro nome</button>
             </div>
           </div>
         </div>
