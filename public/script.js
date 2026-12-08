@@ -5,13 +5,12 @@
 /**
  * CONFIGURAÇÃO
  * ------------------------------------------------------------------------
- * ENDPOINT_CONFIRMACAO: URL que recebe a confirmação e grava no Notion.
- *   Enquanto estiver vazio (""), o formulário funciona em modo de teste:
- *   mostra a tela de sucesso, mas não envia nada (os dados aparecem no console).
- *   Veja o README.md para o passo a passo da integração.
+ * ENDPOINT_CONFIRMACAO: função de servidor (Vercel) que grava a resposta no
+ *   Notion (HUB - RH → "Confirmações Confra 2026"). O token do Notion fica só
+ *   no servidor; veja api/confirmar.js e o README.md.
  */
 const CONFIG = {
-  ENDPOINT_CONFIRMACAO: "", // ex.: "/api/confirmar"
+  ENDPOINT_CONFIRMACAO: "/api/confirmar",
   EVENTO_INICIO: "2026-12-19T18:30:00-03:00",
   EVENTO_FIM: "2026-12-19T23:00:00-03:00", // usado só no arquivo de agenda (.ics)
   EVENTO_TITULO: "Confraternização CPPEM 2026",
@@ -19,34 +18,30 @@ const CONFIG = {
 };
 
 /**
- * Envia a confirmação de presença.
- * O desenvolvedor só precisa garantir que o ENDPOINT_CONFIRMACAO receba este JSON
- * e crie a página no banco de dados do Notion.
- *
- * Corpo enviado (POST, application/json):
- *   {
- *     "nome": "Maria da Silva",
- *     "confirmado": true,
- *     "evento": "Confraternização CPPEM 2026",
- *     "enviadoEm": "2026-12-08T14:03:11.123Z"
- *   }
- *
- * Responda com status 2xx em caso de sucesso.
+ * Envia a resposta. Corpo (POST, application/json):
+ *   { "nome": "Maria da Silva", "comparecera": "Sim" | "Não", "site": "" }
+ * Em caso de erro, o servidor responde { erro: "mensagem" }, que é mostrada à pessoa.
  */
 async function enviarConfirmacao(dados) {
-  if (!CONFIG.ENDPOINT_CONFIRMACAO) {
-    // Modo de teste: integração com o Notion ainda não configurada.
-    console.info("[convite] Integração ainda não configurada. Dados que seriam enviados:", dados);
-    await new Promise((r) => setTimeout(r, 700));
-    return;
+  const controle = new AbortController();
+  const limite = setTimeout(() => controle.abort(), 15000);
+  let resposta;
+  try {
+    resposta = await fetch(CONFIG.ENDPOINT_CONFIRMACAO, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dados),
+      signal: controle.signal,
+    });
+  } catch (_) {
+    throw new Error("Não conseguimos enviar agora. Verifique sua conexão e tente de novo.");
+  } finally {
+    clearTimeout(limite);
   }
-
-  const resposta = await fetch(CONFIG.ENDPOINT_CONFIRMACAO, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(dados),
-  });
-  if (!resposta.ok) throw new Error(`Falha no envio (${resposta.status})`);
+  if (!resposta.ok) {
+    const j = await resposta.json().catch(() => ({}));
+    throw new Error(j.erro || `Não conseguimos enviar agora (erro ${resposta.status}). Tente de novo em instantes.`);
+  }
 }
 
 /* ------------------------------------------------------------------------ */
@@ -159,105 +154,135 @@ function gerarICS() {
   if (!form) return;
 
   const nome = form.querySelector("#nome");
-  const check = form.querySelector("#confirmado");
-  const checkRotulo = form.querySelector(".check");
+  const grupo = form.querySelector("#grupo-comparecera");
+  const opcoes = form.querySelectorAll('input[name="comparecera"]');
+  const isca = form.querySelector("#site");
   const erroNome = form.querySelector("#erro-nome");
-  const erroCheck = form.querySelector("#erro-confirmado");
+  const erroEscolha = form.querySelector("#erro-comparecera");
   const erroEnvio = form.querySelector("#erro-envio");
   const botao = form.querySelector("#btn-enviar");
+  const textoBotao = botao.querySelector(".btn__texto");
   const cabeca = document.querySelector(".confirmar__cabeca");
   const sucesso = document.getElementById("sucesso");
-  const sucessoNome = document.getElementById("sucesso-nome");
+  const sucessoTitulo = document.getElementById("sucesso-titulo");
+  const sucessoTexto = document.getElementById("sucesso-texto");
   const btnAgenda = document.getElementById("btn-agenda");
   const btnOutra = document.getElementById("btn-outra");
+  const CHAVE = "confra26:resposta";
 
   btnAgenda.href = gerarICS();
 
   const limparNome = (v) => v.replace(/\s+/g, " ").trim();
   const primeiroNome = (v) => limparNome(v).split(" ")[0];
+  const escolhida = () => {
+    const marcada = form.querySelector('input[name="comparecera"]:checked');
+    return marcada ? marcada.value : "";
+  };
 
   function validar() {
     let ok = true;
     const valor = limparNome(nome.value);
-    if (valor.length < 3 || !valor.includes(" ")) {
-      erroNome.textContent = valor.length === 0 ? "Digite seu nome." : "Digite seu nome e sobrenome.";
+    if (valor.length < 2) {
+      erroNome.textContent = valor.length === 0 ? "Digite seu nome." : "O nome precisa ter pelo menos 2 letras.";
+      nome.setAttribute("aria-invalid", "true");
+      ok = false;
+    } else if (valor.length > 120) {
+      erroNome.textContent = "O nome pode ter no máximo 120 caracteres.";
       nome.setAttribute("aria-invalid", "true");
       ok = false;
     } else {
       erroNome.textContent = "";
       nome.removeAttribute("aria-invalid");
     }
-    if (!check.checked) {
-      erroCheck.textContent = "Marque a opção para confirmar sua presença.";
-      checkRotulo.classList.add("invalido");
+    if (!escolhida()) {
+      erroEscolha.textContent = "Escolha Sim ou Não.";
+      grupo.classList.add("invalido");
+      grupo.setAttribute("aria-invalid", "true");
       ok = false;
     } else {
-      erroCheck.textContent = "";
-      checkRotulo.classList.remove("invalido");
+      erroEscolha.textContent = "";
+      grupo.classList.remove("invalido");
+      grupo.removeAttribute("aria-invalid");
     }
     return ok;
   }
 
-  function mostrarSucesso(nomeCompleto) {
-    sucessoNome.textContent = primeiroNome(nomeCompleto);
+  function mostrarSucesso(r) {
+    const vai = r.comparecera === "Sim";
+    sucessoTitulo.textContent = "";
+    sucessoTitulo.append(vai ? "Presença registrada, " : "Resposta registrada, ");
+    const span = document.createElement("span");
+    span.className = "ouro";
+    span.textContent = primeiroNome(r.nome);
+    sucessoTitulo.append(span, vai ? "!" : ".");
+    if (vai) {
+      sucessoTexto.innerHTML = "Te esperamos no sábado, <b>19 de dezembro, às 18h30</b>.";
+    } else {
+      sucessoTexto.textContent = "Obrigado por avisar. Vamos sentir sua falta! Se mudar de ideia, é só enviar outra resposta.";
+    }
+    btnAgenda.hidden = !vai;
     cabeca.hidden = true;
     form.hidden = true;
     sucesso.hidden = false;
     sucesso.focus({ preventScroll: true });
   }
 
-  // Lembra (só neste aparelho) que a pessoa já confirmou.
+  // Lembra (só neste aparelho) a resposta já enviada.
   try {
-    const salvo = localStorage.getItem("confra26:confirmado");
-    if (salvo) mostrarSucesso(salvo);
+    const salvo = JSON.parse(localStorage.getItem(CHAVE) || "null");
+    if (salvo && salvo.nome && salvo.comparecera) mostrarSucesso(salvo);
   } catch (_) {}
 
   nome.addEventListener("input", () => {
     if (nome.hasAttribute("aria-invalid")) validar();
   });
-  check.addEventListener("change", () => {
-    if (checkRotulo.classList.contains("invalido")) validar();
-  });
+  opcoes.forEach((o) =>
+    o.addEventListener("change", () => {
+      if (grupo.classList.contains("invalido")) validar();
+    })
+  );
 
+  let enviando = false;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (enviando) return;
     erroEnvio.hidden = true;
     if (!validar()) {
-      (nome.hasAttribute("aria-invalid") ? nome : check).focus();
+      (nome.hasAttribute("aria-invalid") ? nome : opcoes[0]).focus();
       return;
     }
 
-    const dados = {
-      nome: limparNome(nome.value),
-      confirmado: true,
-      evento: CONFIG.EVENTO_TITULO,
-      enviadoEm: new Date().toISOString(),
-    };
+    const dados = { nome: limparNome(nome.value), comparecera: escolhida(), site: isca.value };
 
+    enviando = true;
     botao.disabled = true;
     botao.classList.add("carregando");
-    botao.querySelector(".btn__texto").textContent = "Enviando...";
+    botao.setAttribute("aria-busy", "true");
+    textoBotao.textContent = "Enviando...";
 
     try {
       await enviarConfirmacao(dados);
+      const r = { nome: dados.nome, comparecera: dados.comparecera };
       try {
-        localStorage.setItem("confra26:confirmado", dados.nome);
+        localStorage.setItem(CHAVE, JSON.stringify(r));
       } catch (_) {}
-      mostrarSucesso(dados.nome);
+      mostrarSucesso(r);
     } catch (err) {
       console.error(err);
-      erroEnvio.textContent = "Não conseguimos enviar agora. Verifique sua conexão e tente de novo.";
+      erroEnvio.textContent = err.message || "Não conseguimos enviar agora. Tente de novo.";
       erroEnvio.hidden = false;
     } finally {
+      enviando = false;
       botao.disabled = false;
       botao.classList.remove("carregando");
-      botao.querySelector(".btn__texto").textContent = "Confirmar minha presença";
+      botao.removeAttribute("aria-busy");
+      textoBotao.textContent = "Enviar resposta";
     }
   });
 
   btnOutra.addEventListener("click", () => {
     try {
-      localStorage.removeItem("confra26:confirmado");
+      localStorage.removeItem(CHAVE);
     } catch (_) {}
     form.reset();
     sucesso.hidden = true;

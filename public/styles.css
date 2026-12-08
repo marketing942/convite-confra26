@@ -752,78 +752,107 @@ p {
   text-align: center;
 }
 
-.check {
+/* ---------- Sim / Não ---------- */
+.escolha {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.escolha legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.escolha__opcoes {
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 480px) {
+  .escolha__opcoes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.opcao {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-top: 6px;
-  padding: 16px 18px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid rgba(211, 184, 127, 0.3);
   background: rgba(211, 184, 127, 0.06);
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
-.check:hover {
+.opcao:hover {
   border-color: rgba(211, 184, 127, 0.55);
 }
-.check input {
+.opcao input {
   position: absolute;
   opacity: 0;
   width: 1px;
   height: 1px;
 }
-.check__caixa {
+.opcao__marca {
   flex: none;
-  width: 26px;
-  height: 26px;
-  margin-top: 1px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
   border: 1.5px solid var(--ouro);
   background: rgba(0, 0, 0, 0.3);
+  display: grid;
+  place-items: center;
   transition: background 0.2s;
 }
-.check__caixa svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: #1a1409;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 0.2s, transform 0.2s;
+.opcao__marca::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1a1409;
+  transform: scale(0);
+  transition: transform 0.2s;
 }
-.check input:checked + .check__caixa {
+.opcao input:checked + .opcao__marca {
   background: linear-gradient(150deg, #f0dcb0, #c9ae7a 55%, #af9256);
 }
-.check input:checked + .check__caixa svg {
-  opacity: 1;
-  transform: none;
+.opcao input:checked + .opcao__marca::after {
+  transform: scale(1);
 }
-.check input:focus-visible + .check__caixa {
+.opcao input:focus-visible + .opcao__marca {
   outline: 2px solid var(--ouro);
   outline-offset: 3px;
 }
-.check:has(input:checked) {
+.opcao:has(input:focus-visible) {
+  border-color: var(--ouro);
+}
+.opcao:has(input:checked) {
   border-color: var(--ouro);
   background: rgba(211, 184, 127, 0.12);
 }
-.check.invalido {
+.escolha.invalido .opcao {
   border-color: var(--erro);
 }
-.check__texto {
+.opcao__texto {
   font-size: 0.98rem;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--suave);
 }
-.check__texto b {
+.opcao__texto b {
   color: #fff;
   font-weight: 600;
+}
+
+/* Campo-isca: fora da tela, mas não display:none (alguns robôs pulam campos ocultos). */
+.isca {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .form .btn--largo {

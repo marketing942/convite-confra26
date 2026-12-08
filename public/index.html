@@ -185,33 +185,47 @@
           <div class="confirmar__cabeca">
             <p class="eyebrow">Confirmação de presença</p>
             <h2 id="conf-titulo">Vamos contar com <span class="ouro">você?</span></h2>
-            <p>Preencha seu nome e confirme. Leva menos de 10 segundos.</p>
+            <p>Diga seu nome e se vai comparecer. Leva menos de 10 segundos.</p>
           </div>
 
           <!--
             FORMULÁRIO DE CONFIRMAÇÃO
-            Integração com o Notion: ver script.js (função enviarConfirmacao) e README.md.
-            Campos enviados: nome (texto) e confirmado (booleano).
+            Envia { nome, comparecera: "Sim" | "Não" } para /api/confirmar (função da Vercel),
+            que grava no Notion: HUB - RH → "Confirmações Confra 2026". Ver README.md.
           -->
           <form id="form-confirmacao" class="form" novalidate>
             <div class="campo">
-              <label for="nome">Nome completo</label>
+              <label for="nome">Nome</label>
               <input id="nome" name="nome" type="text" autocomplete="name" placeholder="Digite seu nome completo"
-                     required minlength="3" maxlength="120" />
-              <p class="campo__erro" id="erro-nome" role="alert"></p>
+                     required minlength="2" maxlength="120" aria-describedby="erro-nome" />
+              <p class="campo__erro" id="erro-nome" aria-live="polite"></p>
             </div>
 
-            <label class="check" for="confirmado">
-              <input id="confirmado" name="confirmado" type="checkbox" required />
-              <span class="check__caixa" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-              </span>
-              <span class="check__texto">Confirmo minha presença na <b>Confraternização CPPEM 2026</b>, no sábado, 19/12, às 18h30.</span>
-            </label>
-            <p class="campo__erro" id="erro-confirmado" role="alert"></p>
+            <fieldset class="escolha" id="grupo-comparecera" aria-describedby="erro-comparecera">
+              <legend>Vai comparecer à confraternização 2026?</legend>
+              <div class="escolha__opcoes">
+                <label class="opcao" for="comp-sim">
+                  <input id="comp-sim" name="comparecera" type="radio" value="Sim" required />
+                  <span class="opcao__marca" aria-hidden="true"></span>
+                  <span class="opcao__texto"><b>Sim</b>, estarei lá</span>
+                </label>
+                <label class="opcao" for="comp-nao">
+                  <input id="comp-nao" name="comparecera" type="radio" value="Não" />
+                  <span class="opcao__marca" aria-hidden="true"></span>
+                  <span class="opcao__texto"><b>Não</b>, não poderei ir</span>
+                </label>
+              </div>
+            </fieldset>
+            <p class="campo__erro" id="erro-comparecera" aria-live="polite"></p>
+
+            <!-- Campo-isca: invisível para pessoas; robô que preenche é descartado no servidor. -->
+            <div class="isca" aria-hidden="true">
+              <label for="site">Não preencha este campo</label>
+              <input id="site" name="site" type="text" tabindex="-1" autocomplete="off" />
+            </div>
 
             <button type="submit" class="btn btn--ouro btn--largo" id="btn-enviar">
-              <span class="btn__texto">Confirmar minha presença</span>
+              <span class="btn__texto">Enviar resposta</span>
               <span class="btn__giro" aria-hidden="true"></span>
             </button>
             <p class="form__erro" id="erro-envio" role="alert" hidden></p>
@@ -221,11 +235,11 @@
             <div class="sucesso__selo" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
             </div>
-            <h3>Presença confirmada, <span class="ouro" id="sucesso-nome"></span>!</h3>
-            <p>Te esperamos no sábado, <b>19 de dezembro, às 18h30</b>.</p>
+            <h3 id="sucesso-titulo">Presença registrada, <span class="ouro" id="sucesso-nome"></span>!</h3>
+            <p id="sucesso-texto">Te esperamos no sábado, <b>19 de dezembro, às 18h30</b>.</p>
             <div class="sucesso__acoes">
               <a class="btn btn--fantasma" id="btn-agenda" href="#" download="confraternizacao-cppem-2026.ics">Adicionar à agenda</a>
-              <button type="button" class="link" id="btn-outra">Confirmar outra pessoa</button>
+              <button type="button" class="link" id="btn-outra">Enviar outra resposta</button>
             </div>
           </div>
         </div>

@@ -1,0 +1,7 @@
+{
+  "name": "convite-confra26",
+  "private": true,
+  "type": "module",
+  "description": "Convite da Confraternização CPPEM 2026 com confirmação de presença no Notion",
+  "engines": { "node": ">=20" }
+}
